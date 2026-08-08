@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="w-full min-h-screen bg-zinc-900 text-white font-sans">
+
+    <div class="container mx-auto p-4 max-w-2xl">
+        
+        <!-- Create Form -->
+        <div class="bg-zinc-800 p-6 rounded-lg shadow-md mb-8 border border-zinc-700">
+            <h1 class="text-2xl font-bold mb-4 tracking-tight text-blue-400">Create New Task</h1>
+            <form action="/create" method="POST" class="flex flex-col gap-4">
+                <input type="text" name="task" placeholder="Enter task title" required 
+                       class="p-3 rounded bg-zinc-900 border border-zinc-700 focus:border-blue-500 outline-none text-white placeholder-gray-500">
+                
+                <textarea name="description" placeholder="Enter description" rows="3"
+                          class="p-3 rounded bg-zinc-900 border border-zinc-700 focus:border-blue-500 outline-none text-white placeholder-gray-500"></textarea>
+                
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded font-semibold transition duration-200">
+                    + Add Task
+                </button>
+            </form>
+        </div>
+
+        <!-- Task List -->
+        <div class="bg-zinc-800 p-6 rounded-lg shadow-md border border-zinc-700">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl tracking-tighter text-gray-200">Your Tasks (<%= files.length %>)</h2>
+                <% if (files.length > 0) { %>
+                    <a href="/delete-all" onclick="return confirm('Are you sure?')" 
+                       class="bg-red-600 hover:bg-red-700 text-white p-2 rounded text-sm font-semibold transition duration-200">
+                        Delete All
+                    </a>
+                <% } %>
+            </div>
+
+            <ul class="space-y-3">
+                <% if (files.length > 0) { %>
+                    <% files.forEach(function(val) { %>
+                        <li class="bg-zinc-900 p-4 rounded border-l-4 border-blue-500 flex flex-col gap-1 shadow-sm justify-between">
+                            
+                            <div>
+                                <h3 class="font-bold text-lg text-white"><%= val.task %></h3>
+                                <p class="text-gray-400 text-sm"><%= val.description %></p>
+                            </div>
+
+                            <!-- EDIT BUTTON ADDED HERE -->
+                            <!-- encodeURIComponent taaki filename ke underscores URL mein break na karein -->
+                            <div class="mt-2 flex gap-2">
+                                <a href="/edit/<%= encodeURIComponent(val.filename) %>" 
+                                   class="text-yellow-400 hover:text-yellow-300 text-sm font-semibold underline">
+                                    Edit Name
+                                </a>
+                            </div>
+
+                        </li>
+                    <% }); %>
+                <% } else { %>
+                    <div class="text-center py-10 border-2 border-dashed border-zinc-700 rounded-lg">
+                        <p class="text-xl text-gray-500">No Tasks Created Yet</p>
+                    </div>
+                <% } %>
+            </ul>
+        </div>
+
+    </div>
+
+</body>
+</html>
