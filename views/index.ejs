@@ -1,73 +1,222 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Task Manager</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <%- include('partials/head', { title: 'Tasks' }) %>
 </head>
-<body class="w-full min-h-screen bg-zinc-900 text-white font-sans">
+<body>
 
-    <div class="container mx-auto p-4 max-w-2xl">
-        
-        <!-- Create Form -->
-        <div class="bg-zinc-800 p-6 rounded-lg shadow-md mb-8 border border-zinc-700">
-            <h1 class="text-2xl font-bold mb-4 tracking-tight text-blue-400">Create New Task</h1>
-            <form action="/create" method="POST" class="flex flex-col gap-4">
-                <input type="text" name="task" placeholder="Enter task title" required 
-                       class="p-3 rounded bg-zinc-900 border border-zinc-700 focus:border-blue-500 outline-none text-white placeholder-gray-500">
-                
-                <textarea name="description" placeholder="Enter description" rows="3"
-                          class="p-3 rounded bg-zinc-900 border border-zinc-700 focus:border-blue-500 outline-none text-white placeholder-gray-500"></textarea>
-                
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded font-semibold transition duration-200">
-                    + Add Task
+<%- include('partials/topbar') %>
+
+<main class="shell">
+
+    <div class="page-head">
+        <div>
+            <h1>Your tasks</h1>
+            <p>Every task is a plain text file in <code>/files</code>.</p>
+        </div>
+        <% if (stats.total > 0) { %>
+            <form action="/delete-all" method="POST" data-confirm="Delete all tasks? This cannot be undone.">
+                <button type="submit" class="btn btn--danger btn--sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                    </svg>
+                    Delete all
                 </button>
             </form>
-        </div>
-
-        <!-- Task List -->
-        <div class="bg-zinc-800 p-6 rounded-lg shadow-md border border-zinc-700">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-2xl tracking-tighter text-gray-200">Your Tasks (<%= files.length %>)</h2>
-                <% if (files.length > 0) { %>
-                    <a href="/delete-all" onclick="return confirm('Are you sure?')" 
-                       class="bg-red-600 hover:bg-red-700 text-white p-2 rounded text-sm font-semibold transition duration-200">
-                        Delete All
-                    </a>
-                <% } %>
-            </div>
-
-            <ul class="space-y-3">
-                <% if (files.length > 0) { %>
-                    <% files.forEach(function(val) { %>
-                        <li class="bg-zinc-900 p-4 rounded border-l-4 border-blue-500 flex flex-col gap-1 shadow-sm justify-between">
-                            
-                            <div>
-                                <h3 class="font-bold text-lg text-white"><%= val.task %></h3>
-                                <p class="text-gray-400 text-sm"><%= val.description %></p>
-                            </div>
-
-                            <!-- EDIT BUTTON ADDED HERE -->
-                            <!-- encodeURIComponent taaki filename ke underscores URL mein break na karein -->
-                            <div class="mt-2 flex gap-2">
-                                <a href="/edit/<%= encodeURIComponent(val.filename) %>" 
-                                   class="text-yellow-400 hover:text-yellow-300 text-sm font-semibold underline">
-                                    Edit Name
-                                </a>
-                            </div>
-
-                        </li>
-                    <% }); %>
-                <% } else { %>
-                    <div class="text-center py-10 border-2 border-dashed border-zinc-700 rounded-lg">
-                        <p class="text-xl text-gray-500">No Tasks Created Yet</p>
-                    </div>
-                <% } %>
-            </ul>
-        </div>
-
+        <% } %>
     </div>
 
+    <!-- Stats -->
+    <section class="stats">
+        <div class="stat">
+            <div class="stat__label">Total</div>
+            <div class="stat__value"><%= stats.total %></div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Active</div>
+            <div class="stat__value"><%= stats.active %></div>
+        </div>
+        <div class="stat stat--done">
+            <div class="stat__label">Completed</div>
+            <div class="stat__value"><%= stats.done %></div>
+            <div class="progress">
+                <div class="progress__bar" style="width: <%= stats.total ? Math.round((stats.done / stats.total) * 100) : 0 %>%"></div>
+            </div>
+        </div>
+        <div class="stat stat--high">
+            <div class="stat__label">High priority</div>
+            <div class="stat__value"><%= stats.high %></div>
+        </div>
+    </section>
+
+    <!-- Create -->
+    <section class="card">
+        <div class="card__head">
+            <h2 class="card__title">New task</h2>
+            <span class="hint">Press <kbd>N</kbd> to jump here</span>
+        </div>
+        <div class="card__body">
+            <form action="/create" method="POST" class="composer">
+                <div class="composer__row">
+                    <div class="field">
+                        <label class="label" for="task">Title</label>
+                        <input class="input" type="text" id="task" name="task" data-new-task
+                               placeholder="e.g. Refactor the upload route" required maxlength="80" autocomplete="off" />
+                    </div>
+                    <div class="field">
+                        <label class="label" for="priority">Priority</label>
+                        <select class="select" id="priority" name="priority">
+                            <option value="normal" selected>Normal</option>
+                            <option value="high">High</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="label" for="description">Description</label>
+                    <textarea class="textarea" id="description" name="description" rows="3" data-autosize
+                              placeholder="What needs to happen?"></textarea>
+                </div>
+
+                <div class="composer__foot">
+                    <span class="hint" data-counter-for="description">0 characters</span>
+                    <button type="submit" class="btn btn--primary">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        Add task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Toolbar -->
+    <form class="toolbar" action="/" method="GET" role="search">
+        <div class="search">
+            <span class="search__icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+                </svg>
+            </span>
+            <input class="input" type="search" name="q" data-search value="<%= view.q %>"
+                   placeholder="Search tasks…  ( / )" aria-label="Search tasks" autocomplete="off" />
+        </div>
+
+        <input type="hidden" name="filter" value="<%= view.filter %>" />
+
+        <div class="field">
+            <select class="select" name="sort" onchange="this.form.submit()" aria-label="Sort tasks">
+                <option value="updated" <%= view.sort === 'updated' ? 'selected' : '' %>>Recently updated</option>
+                <option value="created" <%= view.sort === 'created' ? 'selected' : '' %>>Newest first</option>
+                <option value="title"   <%= view.sort === 'title'   ? 'selected' : '' %>>Title A–Z</option>
+                <option value="priority"<%= view.sort === 'priority'? 'selected' : '' %>>Priority</option>
+            </select>
+        </div>
+
+        <nav class="segmented">
+            <% ['all', 'active', 'done'].forEach(function (key) { %>
+                <a class="<%= view.filter === key ? 'is-active' : '' %>"
+                   href="/?filter=<%= key %>&sort=<%= view.sort %>&q=<%= encodeURIComponent(view.q) %>">
+                    <%= key.charAt(0).toUpperCase() + key.slice(1) %>
+                </a>
+            <% }); %>
+        </nav>
+
+        <noscript><button type="submit" class="btn btn--sm">Apply</button></noscript>
+    </form>
+
+    <!-- List -->
+    <% if (files.length > 0) { %>
+        <ul class="tasks">
+            <% files.forEach(function (val) { %>
+                <li class="task <%= val.done ? 'is-done' : '' %>">
+                    <form action="/toggle/<%= encodeURIComponent(val.filename) %>" method="POST">
+                        <button type="submit" class="task__check"
+                                aria-label="<%= val.done ? 'Mark as active' : 'Mark as done' %>"
+                                title="<%= val.done ? 'Mark as active' : 'Mark as done' %>">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </button>
+                    </form>
+
+                    <div class="task__main">
+                        <a href="/task/<%= encodeURIComponent(val.filename) %>">
+                            <h3 class="task__title"><%= val.task %></h3>
+                        </a>
+
+                        <% if (val.description.trim()) { %>
+                            <p class="task__desc"><%= val.description %></p>
+                        <% } %>
+
+                        <div class="task__meta">
+                            <span class="pill pill--<%= val.priority %>"><%= val.priority %></span>
+                            <% if (val.done) { %><span class="pill pill--done">done</span><% } %>
+                            <span class="dot"></span>
+                            <span title="<%= formatDate(val.updatedAt) %>">Updated <%= timeAgo(val.updatedAt) %></span>
+                            <span class="dot"></span>
+                            <span><%= val.words %> words</span>
+                        </div>
+                    </div>
+
+                    <div class="task__actions">
+                        <a class="icon-btn" href="/edit/<%= encodeURIComponent(val.filename) %>" title="Edit" aria-label="Edit task">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
+                            </svg>
+                        </a>
+                        <a class="icon-btn" href="/download/<%= encodeURIComponent(val.filename) %>" title="Download .txt" aria-label="Download task file">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                        </a>
+                        <form action="/delete/<%= encodeURIComponent(val.filename) %>" method="POST"
+                              data-confirm="Delete &quot;<%= val.task %>&quot;?">
+                            <button type="submit" class="icon-btn" title="Delete" aria-label="Delete task">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </li>
+            <% }); %>
+        </ul>
+    <% } else { %>
+        <div class="empty">
+            <div class="empty__icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" />
+                </svg>
+            </div>
+            <% if (view.q || view.filter !== 'all') { %>
+                <h3>No matching tasks</h3>
+                <p>Nothing here for these filters. <a href="/" style="color: var(--accent); font-weight: 600;">Clear filters</a></p>
+            <% } else { %>
+                <h3>No tasks yet</h3>
+                <p>Create your first task above — it gets saved as a text file you can open, edit or download any time.</p>
+            <% } %>
+        </div>
+    <% } %>
+</main>
+
+<% if (flash) { %>
+    <div class="toast toast--<%= flash.type %>" role="status">
+        <% if (flash.type === 'ok') { %>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+            </svg>
+        <% } else { %>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2.4" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.01" />
+            </svg>
+        <% } %>
+        <%= flash.text %>
+    </div>
+<% } %>
+
+<script src="/javascripts/app.js"></script>
 </body>
 </html>

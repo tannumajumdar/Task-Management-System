@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <%- include('partials/head', { title: task.task }) %>
+</head>
+<body>
+
+<%- include('partials/topbar') %>
+
+<main class="shell narrow">
+    <a class="back" href="/">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        Back to tasks
+    </a>
+
+    <div class="page-head">
+        <div>
+            <h1><%= task.task %></h1>
+            <p>
+                <span class="pill pill--<%= task.priority %>"><%= task.priority %></span>
+                <% if (task.done) { %><span class="pill pill--done">done</span><% } %>
+            </p>
+        </div>
+
+        <div class="form-actions">
+            <form action="/toggle/<%= encodeURIComponent(task.filename) %>" method="POST">
+                <button type="submit" class="btn btn--sm">
+                    <%= task.done ? 'Mark as active' : 'Mark as done' %>
+                </button>
+            </form>
+            <a class="btn btn--sm" href="/edit/<%= encodeURIComponent(task.filename) %>">Edit</a>
+            <a class="btn btn--sm" href="/download/<%= encodeURIComponent(task.filename) %>">Download</a>
+        </div>
+    </div>
+
+    <section class="card">
+        <div class="card__body">
+            <% if (task.description.trim()) { %>
+                <p class="detail__body"><%= task.description %></p>
+            <% } else { %>
+                <p class="hint">This task has no description yet.</p>
+            <% } %>
+        </div>
+
+        <dl class="detail__meta">
+            <div><dt>Status</dt><dd><%= task.done ? 'Completed' : 'Active' %></dd></div>
+            <div><dt>Created</dt><dd><%= formatDate(task.createdAt) %></dd></div>
+            <div><dt>Updated</dt><dd><%= timeAgo(task.updatedAt) %></dd></div>
+            <div><dt>Words</dt><dd><%= task.words %></dd></div>
+            <div><dt>File</dt><dd><%= task.filename %></dd></div>
+        </dl>
+    </section>
+</main>
+
+<script src="/javascripts/app.js"></script>
+</body>
+</html>

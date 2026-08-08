@@ -1,39 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Edit Task</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <%- include('partials/head', { title: 'Edit ' + currentName }) %>
 </head>
-<body class="w-full min-h-screen bg-zinc-900 text-white flex items-center justify-center">
+<body>
 
-    <div class="bg-zinc-800 p-8 rounded-lg shadow-xl w-full max-w-md border border-zinc-700">
-        <h1 class="text-2xl font-bold mb-6 text-blue-400">Rename Task</h1>
-        
-        
-        <form action="/rename" method="POST" class="flex flex-col gap-4">
-            
-           
-            <input type="hidden" name="oldFilename" value="<%= filename %>" />
+<%- include('partials/topbar') %>
 
-            <div>
-                <label class="block text-gray-400 text-sm mb-1">New Task Name:</label>
-                <input type="text" name="newName" value="<%= currentName %>" required 
-                       class="w-full p-3 rounded bg-zinc-900 border border-zinc-700 focus:border-blue-500 outline-none text-white" />
-                <p class="text-xs text-gray-500 mt-1">Previous Name: <%= currentName %></p>
-            </div>
+<main class="shell narrow">
+    <a class="back" href="/">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        Back to tasks
+    </a>
 
-            <div class="flex gap-2 mt-4">
-                <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white p-3 rounded font-semibold transition duration-200">
-                    Update Name
-                </button>
-                <a href="/" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white p-3 rounded font-semibold transition duration-200 text-center">
-                    Cancel
-                </a>
-            </div>
-        </form>
+    <div class="page-head">
+        <div>
+            <h1>Edit task</h1>
+            <p>Saved as <code><%= task.filename %></code></p>
+        </div>
     </div>
 
+    <section class="card">
+        <div class="card__body">
+            <form action="/edit/<%= encodeURIComponent(task.filename) %>" method="POST" class="composer">
+                <div class="composer__row">
+                    <div class="field">
+                        <label class="label" for="newName">Title</label>
+                        <input class="input" type="text" id="newName" name="newName" value="<%= currentName %>"
+                               required maxlength="80" autocomplete="off" autofocus />
+                    </div>
+                    <div class="field">
+                        <label class="label" for="priority">Priority</label>
+                        <select class="select" id="priority" name="priority">
+                            <% ['normal', 'high', 'low'].forEach(function (p) { %>
+                                <option value="<%= p %>" <%= task.priority === p ? 'selected' : '' %>>
+                                    <%= p.charAt(0).toUpperCase() + p.slice(1) %>
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="label" for="description">Description</label>
+                    <textarea class="textarea" id="description" name="description" rows="6" data-autosize><%= task.description %></textarea>
+                    <span class="hint" data-counter-for="description">0 characters</span>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">Save changes</button>
+                    <a class="btn" href="/">Cancel</a>
+                </div>
+            </form>
+
+            <!-- Kept outside the edit form: nesting forms is invalid HTML. -->
+            <div class="form-actions" style="justify-content: flex-end; margin-top: 16px;">
+                <form action="/delete/<%= encodeURIComponent(task.filename) %>" method="POST"
+                      data-confirm="Delete &quot;<%= currentName %>&quot;?">
+                    <button type="submit" class="btn btn--danger btn--sm">Delete this task</button>
+                </form>
+            </div>
+        </div>
+
+        <dl class="detail__meta">
+            <div><dt>Status</dt><dd><%= task.done ? 'Completed' : 'Active' %></dd></div>
+            <div><dt>Created</dt><dd><%= formatDate(task.createdAt) %></dd></div>
+            <div><dt>Updated</dt><dd><%= timeAgo(task.updatedAt) %></dd></div>
+        </dl>
+    </section>
+</main>
+
+<script src="/javascripts/app.js"></script>
 </body>
 </html>
